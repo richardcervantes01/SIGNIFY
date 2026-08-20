@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acta de Picking - COSMOS</title>
+<!-- Librería SheetJS para importar y exportar Excel -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #0a1931;
+    --primary-dark: #000814;
+    --accent: #0056b3;
+    --border-color: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  body {
+    background-color: #f1f5f9;
+    color: #000;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .no-print {
+    width: 100%;
+    max-width: 1050px;
+    margin-bottom: 20px;
+  }
+
+  .panel-card {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    border: 1px solid #e2e8f0;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .panel-header h2 {
+    font-size: 1.15rem;
+    color: var(--primary);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-group label {
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: #475569;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+
+  .form-group input, .form-group select {
+    padding: 7px 9px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 0.85rem;
+    outline: none;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent);
+  }
+
+  .btn {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success { background: #059669; color: white; }
+  .btn-success:hover { background: #047857; }
+  .btn-excel { background: #15803d; color: white; }
+  .btn-excel:hover { background: #166534; }
+  .btn-upload { background: #0284c7; color: white; }
+  .btn-upload:hover { background: #0369a1; }
+  .btn-pdf { background: #dc2626; color: white; font-size: 0.95rem; padding: 10px 20px; }
+  .btn-pdf:hover { background: #b91c1c; }
+
+  .styled-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    margin-top: 10px;
+  }
+
+  .styled-table th {
+    background: #f8fafc;
+    color: #334155;
+    padding: 6px 8px;
+    border-bottom: 2px solid #cbd5e1;
+    text-align: left;
+  }
+
+  .styled-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  /* ================= HOJA DOCUMENTO OFICIAL ================= */
+  .sheet-container {
+    width: 1000px;
+    background: #ffffff;
+    padding: 35px 45px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    box-sizing: border-box;
+    margin: 0 auto;
+  }
+
+  .doc-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .top-metadata {
+    font-size: 11px;
+    font-weight: bold;
+    color: #000;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .doc-title {
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+    color: #000;
+    margin: 12px 0 10px 0;
+    letter-spacing: 0.5px;
+  }
+
+  .header-divider-top {
+    height: 4px;
+    background-color: #000;
+    margin-bottom: 14px;
+  }
+
+  .info-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: #000;
+    margin-bottom: 16px;
+  }
+
+  .info-row {
+    display: flex;
+  }
+
+  .info-label {
+    font-weight: bold;
+    width: 120px;
+    flex-shrink: 0;
+  }
+
+  .info-value {
+    font-weight: 500;
+  }
+
+  /* TABLA DE PICKING PRINCIPAL */
+  .picking-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+    color: #000;
+  }
+
+  .picking-table thead tr {
+    background-color: #1a1a1a;
+    color: #ffffff;
+  }
+
+  .picking-table th {
+    padding: 6px 4px;
+    font-weight: bold;
+    text-align: center;
+    font-size: 9.5px;
+    line-height: 1.2;
+    border: none;
+  }
+
+  .picking-table td {
+    padding: 6px 4px;
+    text-align: center;
+    font-size: 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .picking-table td.text-left { text-align: left; padding-left: 6px; }
+  .picking-table td.text-right { text-align: right; padding-right: 6px; }
+
+  .totals-row {
+    font-weight: bold;
+    background-color: #f8fafc;
+    border-top: 2px solid #000;
+    border-bottom: 2px solid #000;
+  }
+
+  .action-col { width: 25px; }
+  .btn-del { background: #ef4444; color: white; border: none; border-radius: 3px; padding: 2px 6px; cursor: pointer; }
+
+  /* CONFIGURACIÓN DE IMPRESIÓN / GENERACIÓN A PDF */
+  @media print {
+    body {
+      background: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: block !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+    .sheet-container {
+      box-shadow: none !important;
+      padding: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+    }
+    .action-col {
+      display: none !important;
+    }
+    @page {
+      size: landscape;
+      margin: 8mm;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="no-print">
+  <!-- 1. HUELLA LOGÍSTICA (EXCEL / GESTIÓN PERMANENTE) -->
+  <div class="panel-card">
+    <div class="panel-header">
+      <h2>📦 1. Huella Logística (Maestro de Productos & Excel)</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-excel" onclick="descargarPlantillaExcel()">📥 Descargar Plantilla Huella</button>
+        <button class="btn btn-upload" onclick="document.getElementById('input-excel-huella').click()">📤 Importar Excel Huella</button>
+        <input type="file" id="input-excel-huella" accept=".xlsx, .xls" style="display:none" onchange="importarExcel(event)">
+        <button class="btn btn-success" onclick="toggleHuella()">+ Formulario Manual</button>
+      </div>
+    </div>
+    
+    <div id="sec-huella" style="display:none; background:#f8fafc; padding:12px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom: 12px;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>SKU / Código:</label>
+          <input type="text" id="m_sku" placeholder="Ej: 108379583">
+        </div>
+        <div class="form-group">
+          <label>Código 12NC:</label>
+          <input type="text" id="m_12nc" placeholder="Ej: 919308038461">
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Descripción / Nombre SKU:</label>
+          <input type="text" id="m_desc" placeholder="Ej: BRP230 LED74 NW 52W">
+        </div>
+        <div class="form-group">
+          <label>Peso Unit. (kg):</label>
+          <input type="number" step="0.0001" id="m_peso_unit" placeholder="Ej: 1.13998">
+        </div>
+        <div class="form-group">
+          <label>Vol. Unitario (m³):</label>
+          <input type="number" step="0.00001" id="m_vol_unit" placeholder="Ej: 0.00511597">
+        </div>
+        <div class="form-group">
+          <label>Und por Caja:</label>
+          <input type="number" id="m_und_caja" value="1">
+        </div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-primary" onclick="guardarHuellaManual()">💾 Guardar Huella Manual</button>
+      </div>
+    </div>
+
+    <!-- Lista de huellas embebidas y almacenadas -->
+    <div style="max-height: 220px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 4px;">
+      <table class="styled-table" style="margin-top:0;">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>12NC</th>
+            <th>Nombre / Descripción SKU</th>
+            <th>Peso Unit.(kg)</th>
+            <th>Vol. Unit.(m³)</th>
+            <th>Und/Caja</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="lista-huellas"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2. DATOS DE CABECERA -->
+  <div class="panel-card">
+    <div class="panel-header">
+      <h2>📋 2. Datos de la Orden</h2>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>ID Almacén:</label>
+        <input type="text" id="hdr_almacen" value="CDALMAFIN" oninput="actualizarVista()">
+      </div>
+      <div class="form-group" style="grid-column: span 2;">
+        <label>Dirección Almacén:</label>
+        <input type="text" id="hdr_dir_alm" value="Panamericana Sur 2001 Km. 38" oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>Número Orden:</label>
+        <input type="text" id="hdr_nro_orden" value="2055969387" oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>O/C:</label>
+        <input type="text" id="hdr_oc" value="4600080307" oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>Tipo Orden:</label>
+        <input type="text" id="hdr_tipo_orden" value="Picking de orden de venta" oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>ID Cliente:</label>
+        <input type="text" id="hdr_id_cliente" value="PROMOTORES ELECTRICOS S.A." oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>Fecha Orden:</label>
+        <input type="text" id="hdr_fecha_orden" value="14/09/2026" oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>ID Envío:</label>
+        <input type="text" id="hdr_id_envio" value="SIE0099890" oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>Facturar a:</label>
+        <input type="text" id="hdr_facturar" value="PROMOTORES ELECTRICOS S.A." oninput="actualizarVista()">
+      </div>
+      <div class="form-group">
+        <label>Razón Social:</label>
+        <input type="text" id="hdr_razon" value="PROMOTORES ELECTRICOS S.A." oninput="actualizarVista()">
+      </div>
+      <div class="form-group" style="grid-column: span 2;">
+        <label>Destino:</label>
+        <input type="text" id="hdr_destino" value="Av. Guillermo Dansey 1086--" oninput="actualizarVista()">
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. CARGAR PRODUCTO AL PICKING (MANUAL E IMPORTACIÓN EXCEL) -->
+  <div class="panel-card" style="border: 2px solid #0284c7; background: #f0f9ff;">
+    <div class="panel-header">
+      <h2 style="color: #0369a1;">⚡ 3. Cargar Producto al Picking</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-excel" onclick="descargarPlantillaPickingExcel()">📥 Descargar Plantilla Picking</button>
+        <button class="btn btn-upload" onclick="document.getElementById('input-excel-picking').click()">📤 Importar Picking Excel</button>
+        <input type="file" id="input-excel-picking" accept=".xlsx, .xls" style="display:none" onchange="importarExcelPicking(event)">
+        <button class="btn btn-pdf" onclick="generarPDF()">🖨️ Generar / Descargar PDF</button>
+      </div>
+    </div>
+    <div class="form-grid">
+      <!-- Input de SKU con datalist -->
+      <div class="form-group">
+        <label style="color:#0284c7;">Código / SKU:</label>
+        <input type="text" id="op_sku_input" list="sku_datalist" placeholder="Escribe el SKU..." value="108379583" oninput="onSkuTyped()" style="font-weight:bold; font-size:1rem; border:2px solid #0284c7;">
+        <datalist id="sku_datalist"></datalist>
+      </div>
+
+      <!-- Nombre del SKU autocompletado -->
+      <div class="form-group" style="grid-column: span 2;">
+        <label>Nombre / Descripción de SKU (Automático):</label>
+        <input type="text" id="op_nombre_sku" readonly placeholder="Se autocompleta con el SKU..." style="background:#e2e8f0; font-weight:bold; color:#0f172a;">
+      </div>
+
+      <div class="form-group">
+        <label>Cantidad de Envío:</label>
+        <input type="number" id="op_cant_envio" value="720" oninput="previewCalculos()" style="font-weight:bold; color:#0369a1;">
+      </div>
+      <div class="form-group">
+        <label>Stage:</label>
+        <input type="text" id="op_stage" value="B01-PPD-02">
+      </div>
+      <div class="form-group">
+        <label>Línea:</label>
+        <input type="text" id="op_linea" value="0001">
+      </div>
+      <div class="form-group">
+        <label>Stat:</label>
+        <input type="text" id="op_stat" value="DI">
+      </div>
+      <div class="form-group">
+        <label>Lote:</label>
+        <input type="text" id="op_lote" value="----">
+      </div>
+    </div>
+
+    <div style="background:#e0f2fe; padding:8px 12px; border-radius:5px; margin-bottom:12px; font-size:0.85rem; color:#0369a1; display:flex; gap:15px; flex-wrap:wrap;">
+      <div><strong>Vol. Unitario:</strong> <span id="p_vol_unit">0.005116</span> m³</div>
+      <div><strong>Volumen Total:</strong> <span id="p_vol">3.6835</span> m³ (Vol. Unit × Cantidad Envío)</div>
+      <div><strong>Peso Total:</strong> <span id="p_peso">820.79</span> kg</div>
+      <div><strong>Cajas:</strong> <span id="p_cajas">720</span></div>
+      <div><strong>Und:</strong> <span id="p_und">0</span></div>
+    </div>
+
+    <div style="display:flex; gap:12px; align-items:center;">
+      <button class="btn btn-primary" onclick="agregarItem()">➕ Agregar Manualmente a Acta</button>
+      <button class="btn" style="background:#64748b; color:white;" onclick="limpiarTablaPicking()">🗑️ Vaciar Picking</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DOCUMENTO FINAL: ACTA DE PICKING COSMOS ================= -->
+<div class="sheet-container" id="printable-acta">
+  
+  <div class="doc-top-bar">
+    <!-- LOGO COSMOS SVG NÍTIDO -->
+    <div style="display:flex; align-items:center;">
+      <svg width="250" height="42" viewBox="0 0 420 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 10,22 C 35,6 60,6 85,22 C 105,32 125,22 125,22" stroke="#2563eb" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M 10,38 C 35,22 60,22 85,38 C 105,48 125,38 125,38" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M 10,54 C 35,38 60,38 85,54 C 105,64 125,54 125,54" stroke="#000e29" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <text x="145" y="55" font-family="'Arial Black', 'Helvetica', sans-serif" font-weight="900" font-size="54" fill="#000e29" letter-spacing="3">COSMOS</text>
+      </svg>
+    </div>
+
+    <!-- FECHA Y HORA ACTUALIZABLE -->
+    <div class="top-metadata">
+      <div>Fecha/Hora: <span id="view_fechahora">--/--/---- --:--:--</span></div>
+    </div>
+  </div>
+
+  <div class="doc-title">Acta de Picking</div>
+  <div class="header-divider-top"></div>
+
+  <div class="info-block">
+    <div class="info-row"><span class="info-label">ID Almacen:</span><span class="info-value" id="view_almacen">CDALMAFIN</span></div>
+    <div class="info-row"><span class="info-label">Direccion Alm:</span><span class="info-value" id="view_dir_alm">Panamericana Sur 2001 Km. 38</span></div>
+    <div class="info-row"><span class="info-label">Numero Orden:</span><span class="info-value" id="view_nro_orden">2055969387</span></div>
+    <div class="info-row"><span class="info-label">O/C:</span><span class="info-value" id="view_oc">4600080307</span></div>
+    <div class="info-row"><span class="info-label">Tipo Orden:</span><span class="info-value" id="view_tipo_orden">Picking de orden de venta</span></div>
+    <div class="info-row"><span class="info-label">ID Cliente:</span><span class="info-value" id="view_id_cliente">PROMOTORES ELECTRICOS S.A.</span></div>
+    <div class="info-row"><span class="info-label">Fecha Orden:</span><span class="info-value" id="view_fecha_orden">14/09/2026</span></div>
+    <div class="info-row"><span class="info-label">ID Envio:</span><span class="info-value" id="view_id_envio">SIE0099890</span></div>
+    <div class="info-row"><span class="info-label">Facturar a:</span><span class="info-value" id="view_facturar">PROMOTORES ELECTRICOS S.A.</span></div>
+    <div class="info-row"><span class="info-label">Razón Social:</span><span class="info-value" id="view_razon">PROMOTORES ELECTRICOS S.A.</span></div>
+    <div class="info-row"><span class="info-label">Destino:</span><span class="info-value" id="view_destino">Av. Guillermo Dansey 1086--</span></div>
+  </div>
+
+  <table class="picking-table">
+    <thead>
+      <tr>
+        <th style="width: 85px;">Stage</th>
+        <th style="width: 50px;">Linea</th>
+        <th style="width: 95px;">Producto</th>
+        <th style="width: 105px;">12NC</th>
+        <th>Descripcion</th>
+        <th style="width: 45px;">Stat</th>
+        <th style="width: 55px;">Lote</th>
+        <th style="width: 75px;">Peso</th>
+        <th style="width: 75px;">Volum</th>
+        <th style="width: 85px;">Cantidad<br>Envio</th>
+        <th style="width: 60px;">Cajas</th>
+        <th style="width: 45px;">Und</th>
+        <th class="no-print action-col"></th>
+      </tr>
+    </thead>
+    <tbody id="picking-tbody"></tbody>
+    <tfoot>
+      <tr class="totals-row">
+        <td colspan="7" class="text-left" style="font-weight:bold; padding-left:8px;">TOTALES</td>
+        <td id="tot_peso" class="text-right">0.00</td>
+        <td id="tot_vol" class="text-right">0.0000</td>
+        <td id="tot_cant_envio">0</td>
+        <td id="tot_cajas">0</td>
+        <td id="tot_und">0</td>
+        <td class="no-print action-col"></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<script>
+// --- MAESTRO DE HUELLAS EMBEBIDO ---
+const defaultHuellas = [
+  {
+    sku: "108379583",
+    nc12: "919308038461",
+    desc: "BRP230 LED74 NW 52W",
+    pesoUnit: 1.139986,
+    volUnit: 0.00511597,
+    undPorCaja: 1
+  }
+];
+
+let huellas = JSON.parse(localStorage.getItem('huellas_cosmos_db')) || defaultHuellas;
+
+let pickingItems = [
+  {
+    stage: "B01-PPD-02",
+    linea: "0001",
+    producto: "108379583",
+    nc12: "919308038461",
+    desc: "BRP230 LED74 NW 52W",
+    stat: "DI",
+    lote: "----",
+    peso: 820.79,
+    volum: 3.6835,
+    cantEnvio: 720,
+    cajas: 720,
+    und: 0
+  }
+];
+
+function init() {
+  actualizarReloj();
+  renderHuellas();
+  poblarDataListSku();
+  onSkuTyped();
+  actualizarVista();
+  renderTablaPicking();
+}
+
+function actualizarReloj() {
+  const ahora = new Date();
+  const d = String(ahora.getDate()).padStart(2, '0');
+  const m = String(ahora.getMonth() + 1).padStart(2, '0');
+  const y = ahora.getFullYear();
+  let hrs = ahora.getHours();
+  const min = String(ahora.getMinutes()).padStart(2, '0');
+  const sec = String(ahora.getSeconds()).padStart(2, '0');
+  const ampm = hrs >= 12 ? 'PM' : 'AM';
+  hrs = hrs % 12;
+  hrs = hrs ? hrs : 12;
+  const strHrs = String(hrs).padStart(2, '0');
+
+  document.getElementById('view_fechahora').textContent = `${m}/${d}/${y} ${strHrs}:${min}:${sec} ${ampm}`;
+}
+
+function generarPDF() {
+  actualizarReloj();
+  window.print();
+}
+
+/* ================= AUTOCOMPLETADO AUTOMÁTICO DE NOMBRE DE SKU ================= */
+function poblarDataListSku() {
+  const dl = document.getElementById('sku_datalist');
+  dl.innerHTML = '';
+  huellas.forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h.sku;
+    opt.label = `${h.desc} (12NC: ${h.nc12})`;
+    dl.appendChild(opt);
+  });
+}
+
+function onSkuTyped() {
+  const skuTyped = document.getElementById('op_sku_input').value.trim();
+  const h = huellas.find(x => x.sku === skuTyped);
+
+  if (h) {
+    document.getElementById('op_nombre_sku').value = `${h.desc} (12NC: ${h.nc12})`;
+  } else {
+    document.getElementById('op_nombre_sku').value = skuTyped ? "⚠️ SKU no registrado en la huella" : "";
+  }
+  previewCalculos();
+}
+
+/* ================= FUNCIONES EXCEL (SECCIÓN 1: HUELLA LOGÍSTICA) ================= */
+function descargarPlantillaExcel() {
+  const encabezados = [
+    ["SKU", "12NC", "DESCRIPCION", "PESO_UNITARIO_KG", "VOLUMEN_UNITARIO_M3", "UND_POR_CAJA"]
+  ];
+
+  const filasDatos = huellas.length > 0 ? huellas.map(h => [
+    h.sku,
+    h.nc12,
+    h.desc,
+    Number(h.pesoUnit),
+    Number(h.volUnit),
+    Number(h.undPorCaja)
+  ]) : [
+    ["108379583", "919308038461", "BRP230 LED74 NW 52W", 1.139986, 0.00511597, 1]
+  ];
+
+  const hoja = XLSX.utils.aoa_to_sheet([...encabezados, ...filasDatos]);
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, "Huella_Logistica");
+  XLSX.writeFile(libro, "Plantilla_Huella_Logistica_COSMOS.xlsx");
+}
+
+function importarExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(sheet);
+
+      if (!json || json.length === 0) {
+        alert("El archivo Excel seleccionado está vacío.");
+        return;
+      }
+
+      let agregados = 0;
+      json.forEach(row => {
+        const sku = String(row["SKU"] || row["sku"] || "").trim();
+        const nc12 = String(row["12NC"] || row["12nc"] || "").trim();
+        const desc = String(row["DESCRIPCION"] || row["Descripcion"] || row["desc"] || "").trim();
+        const pesoUnit = parseFloat(row["PESO_UNITARIO_KG"] || row["pesoUnit"] || row["PESO_UNIT"] || 0);
+        const volUnit = parseFloat(row["VOLUMEN_UNITARIO_M3"] || row["volUnit"] || row["VOL_UNIT"] || 0);
+        const undPorCaja = parseInt(row["UND_POR_CAJA"] || row["undPorCaja"] || row["UND_CAJA"] || 1);
+
+        if (sku && desc) {
+          const idx = huellas.findIndex(h => h.sku === sku);
+          const item = { sku, nc12, desc, pesoUnit, volUnit, undPorCaja };
+          if (idx >= 0) {
+            huellas[idx] = item;
+          } else {
+            huellas.push(item);
+          }
+          agregados++;
+        }
+      });
+
+      localStorage.setItem('huellas_cosmos_db', JSON.stringify(huellas));
+      renderHuellas();
+      poblarDataListSku();
+      onSkuTyped();
+      alert(`¡Se importaron exitosamente ${agregados} productos a la Huella Logística!`);
+    } catch (err) {
+      alert("Error al importar Huella: " + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = "";
+}
+
+/* ================= FUNCIONES EXCEL (SECCIÓN 3: IMPORTACIÓN DIRECTA DE PICKING) ================= */
+function descargarPlantillaPickingExcel() {
+  // Encabezados claros de operación
+  const encabezados = [
+    ["SKU", "CANTIDAD_ENVIO", "STAGE", "LINEA", "STAT", "LOTE"]
+  ];
+
+  // Datos de ejemplo
+  const filasEjemplo = [
+    ["108379583", 720, "B01-PPD-02", "0001", "DI", "----"]
+  ];
+
+  const hoja = XLSX.utils.aoa_to_sheet([...encabezados, ...filasEjemplo]);
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, "Items_Picking");
+  XLSX.writeFile(libro, "Plantilla_Carga_Picking_COSMOS.xlsx");
+}
+
+function importarExcelPicking(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(sheet);
+
+      if (!json || json.length === 0) {
+        alert("El archivo Excel de Picking está vacío.");
+        return;
+      }
+
+      let procesados = 0;
+      let noEncontrados = [];
+
+      json.forEach(row => {
+        const sku = String(row["SKU"] || row["sku"] || row["CODIGO"] || "").trim();
+        const cantEnvio = parseFloat(row["CANTIDAD_ENVIO"] || row["CANTIDAD"] || row["cantEnvio"] || 0);
+        const stage = String(row["STAGE"] || row["stage"] || "B01-PPD-02").trim();
+        const linea = String(row["LINEA"] || row["linea"] || String(pickingItems.length + 1).padStart(4, '0')).trim();
+        const stat = String(row["STAT"] || row["stat"] || "DI").trim();
+        const lote = String(row["LOTE"] || row["lote"] || "----").trim();
+
+        if (sku && cantEnvio > 0) {
+          const h = huellas.find(x => x.sku === sku);
+          if (h) {
+            const peso = parseFloat((cantEnvio * Number(h.pesoUnit)).toFixed(2));
+            const volum = parseFloat((cantEnvio * Number(h.volUnit)).toFixed(4));
+            const undCaja = h.undPorCaja > 0 ? h.undPorCaja : 1;
+            const cajas = Math.floor(cantEnvio / undCaja);
+            const und = cantEnvio % undCaja;
+
+            pickingItems.push({
+              stage,
+              linea,
+              producto: h.sku,
+              nc12: h.nc12,
+              desc: h.desc,
+              stat,
+              lote,
+              peso,
+              volum,
+              cantEnvio,
+              cajas,
+              und
+            });
+            procesados++;
+          } else {
+            noEncontrados.push(sku);
+          }
+        }
+      });
+
+      renderTablaPicking();
+      let msg = `¡Se cargaron y calcularon automáticamente ${procesados} líneas de picking!`;
+      if (noEncontrados.length > 0) {
+        msg += `\n⚠️ Advertencia: Los siguientes SKU no existen en la huella y no se cargaron: ${noEncontrados.join(", ")}`;
+      }
+      alert(msg);
+    } catch (err) {
+      alert("Error al importar datos de Picking: " + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = "";
+}
+
+function limpiarTablaPicking() {
+  if(confirm("¿Seguro que deseas vaciar todas las filas del acta de picking?")) {
+    pickingItems = [];
+    renderTablaPicking();
+  }
+}
+
+function renderHuellas() {
+  const tb = document.getElementById('lista-huellas');
+  tb.innerHTML = '';
+  huellas.forEach((h, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${h.sku}</strong></td>
+      <td>${h.nc12}</td>
+      <td>${h.desc}</td>
+      <td>${Number(h.pesoUnit).toFixed(4)}</td>
+      <td>${Number(h.volUnit).toFixed(6)}</td>
+      <td>${h.undPorCaja}</td>
+      <td><button class="btn-del" onclick="eliminarHuella(${idx})">✕</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+function guardarHuellaManual() {
+  const sku = document.getElementById('m_sku').value.trim();
+  const nc12 = document.getElementById('m_12nc').value.trim();
+  const desc = document.getElementById('m_desc').value.trim();
+  const pesoUnit = parseFloat(document.getElementById('m_peso_unit').value) || 0;
+  const volUnit = parseFloat(document.getElementById('m_vol_unit').value) || 0;
+  const undCaja = parseInt(document.getElementById('m_und_caja').value) || 1;
+
+  if(!sku || !desc) {
+    alert("Por favor ingresa SKU y Nombre / Descripción.");
+    return;
+  }
+
+  const idx = huellas.findIndex(h => h.sku === sku);
+  if(idx >= 0) {
+    huellas[idx] = { sku, nc12, desc, pesoUnit, volUnit, undPorCaja: undCaja };
+  } else {
+    huellas.push({ sku, nc12, desc, pesoUnit, volUnit, undPorCaja: undCaja });
+  }
+
+  localStorage.setItem('huellas_cosmos_db', JSON.stringify(huellas));
+  renderHuellas();
+  poblarDataListSku();
+  onSkuTyped();
+  alert("¡Huella guardada correctamente!");
+}
+
+function eliminarHuella(idx) {
+  if(confirm("¿Eliminar huella seleccionada?")) {
+    huellas.splice(idx, 1);
+    localStorage.setItem('huellas_cosmos_db', JSON.stringify(huellas));
+    renderHuellas();
+    poblarDataListSku();
+    onSkuTyped();
+  }
+}
+
+function toggleHuella() {
+  const s = document.getElementById('sec-huella');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+}
+
+/* ================= CÁLCULOS DINÁMICOS POR CANTIDAD DE ENVÍO ================= */
+function previewCalculos() {
+  const sku = document.getElementById('op_sku_input').value.trim();
+  const cantEnvio = parseFloat(document.getElementById('op_cant_envio').value) || 0;
+  const h = huellas.find(x => x.sku === sku);
+
+  if(!h) {
+    document.getElementById('p_vol_unit').textContent = "0.000000";
+    document.getElementById('p_peso').textContent = "0.00";
+    document.getElementById('p_vol').textContent = "0.0000";
+    document.getElementById('p_cajas').textContent = "0";
+    document.getElementById('p_und').textContent = "0";
+    return;
+  }
+
+  // Multiplicación de Volumen Unitario x Cantidad de Envío
+  const volTotal = (cantEnvio * Number(h.volUnit)).toFixed(4);
+
+  // Multiplicación de Peso Unitario x Cantidad de Envío
+  const pesoTotal = (cantEnvio * Number(h.pesoUnit)).toFixed(2);
+
+  // Bultos y cajas
+  const undCaja = h.undPorCaja > 0 ? h.undPorCaja : 1;
+  const cajas = Math.floor(cantEnvio / undCaja);
+  const undSueltas = cantEnvio % undCaja;
+
+  document.getElementById('p_vol_unit').textContent = Number(h.volUnit).toFixed(6);
+  document.getElementById('p_vol').textContent = volTotal;
+  document.getElementById('p_peso').textContent = pesoTotal;
+  document.getElementById('p_cajas').textContent = cajas;
+  document.getElementById('p_und').textContent = undSueltas;
+}
+
+function agregarItem() {
+  const sku = document.getElementById('op_sku_input').value.trim();
+  const cantEnv = parseFloat(document.getElementById('op_cant_envio').value) || 0;
+  const stage = document.getElementById('op_stage').value || 'B01-PPD-02';
+  const linea = document.getElementById('op_linea').value || String(pickingItems.length + 1).padStart(4, '0');
+  const stat = document.getElementById('op_stat').value || 'DI';
+  const lote = document.getElementById('op_lote').value || '----';
+
+  const h = huellas.find(x => x.sku === sku);
+  if(!h) {
+    alert("El SKU ingresado no existe en la base de datos de huellas.");
+    return;
+  }
+
+  // Cálculo de totales para el acta
+  const peso = parseFloat((cantEnv * Number(h.pesoUnit)).toFixed(2));
+  const volum = parseFloat((cantEnv * Number(h.volUnit)).toFixed(4));
+  const undCaja = h.undPorCaja > 0 ? h.undPorCaja : 1;
+  const cajas = Math.floor(cantEnv / undCaja);
+  const und = cantEnv % undCaja;
+
+  pickingItems.push({
+    stage, linea, producto: h.sku, nc12: h.nc12, desc: h.desc, stat, lote, peso, volum,
+    cantEnvio: cantEnv, cajas, und
+  });
+
+  renderTablaPicking();
+  document.getElementById('op_linea').value = String(pickingItems.length + 1).padStart(4, '0');
+}
+
+function eliminarItem(idx) {
+  pickingItems.splice(idx, 1);
+  renderTablaPicking();
+}
+
+function renderTablaPicking() {
+  const tb = document.getElementById('picking-tbody');
+  tb.innerHTML = '';
+
+  let totP = 0, totV = 0, totCE = 0, totCaj = 0, totU = 0;
+
+  pickingItems.forEach((item, idx) => {
+    totP += Number(item.peso);
+    totV += Number(item.volum);
+    totCE += Number(item.cantEnvio);
+    totCaj += Number(item.cajas);
+    totU += Number(item.und);
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${item.stage}</td>
+      <td>${item.linea}</td>
+      <td>${item.producto}</td>
+      <td>${item.nc12}</td>
+      <td class="text-left">${item.desc}</td>
+      <td>${item.stat}</td>
+      <td>${item.lote}</td>
+      <td class="text-right">${Number(item.peso).toFixed(2)}</td>
+      <td class="text-right">${Number(item.volum).toFixed(4)}</td>
+      <td>${item.cantEnvio}</td>
+      <td>${item.cajas}</td>
+      <td>${item.und}</td>
+      <td class="no-print action-col"><button class="btn-del" onclick="eliminarItem(${idx})">✕</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+
+  document.getElementById('tot_peso').textContent = totP.toFixed(2);
+  document.getElementById('tot_vol').textContent = totV.toFixed(4);
+  document.getElementById('tot_cant_envio').textContent = totCE;
+  document.getElementById('tot_cajas').textContent = totCaj;
+  document.getElementById('tot_und').textContent = totU;
+}
+
+function actualizarVista() {
+  document.getElementById('view_almacen').textContent = document.getElementById('hdr_almacen').value;
+  document.getElementById('view_dir_alm').textContent = document.getElementById('hdr_dir_alm').value;
+  document.getElementById('view_nro_orden').textContent = document.getElementById('hdr_nro_orden').value;
+  document.getElementById('view_oc').textContent = document.getElementById('hdr_oc').value;
+  document.getElementById('view_tipo_orden').textContent = document.getElementById('hdr_tipo_orden').value;
+  document.getElementById('view_id_cliente').textContent = document.getElementById('hdr_id_cliente').value;
+  document.getElementById('view_fecha_orden').textContent = document.getElementById('hdr_fecha_orden').value;
+  document.getElementById('view_id_envio').textContent = document.getElementById('hdr_id_envio').value;
+  document.getElementById('view_facturar').textContent = document.getElementById('hdr_facturar').value;
+  document.getElementById('view_razon').textContent = document.getElementById('hdr_razon').value;
+  document.getElementById('view_destino').textContent = document.getElementById('hdr_destino').value;
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
